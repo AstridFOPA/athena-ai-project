@@ -27,14 +27,22 @@ variable "db_allocated_storage" {}
 variable "db_engine" {}
 variable "db_engine_version" {}
 variable "db_instance_class" {}
-variable "db_name" {}
-variable "db_username" {}
-variable "db_password" {}
+variable "db_name" {
+  sensitive = true
+}
+variable "db_username" {
+  sensitive = true
+}
+variable "db_password" {
+  sensitive = true
+}
 variable "db_port" {}
 variable "n8n_db_instance_identifier" {}
 variable "n8n_db_name" {}
 variable "n8n_db_username" {}
-variable "n8n_db_password" {}
+variable "n8n_db_password" {
+  sensitive = true
+}
 
 variable "app_ecs_sg_name" {}
 variable "rds_sg_name" {}
