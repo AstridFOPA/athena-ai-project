@@ -14,6 +14,10 @@ variable "container_name" {}
 variable "image_tag" {}
 variable "ecs_name_service" {}
 
+variable "ai_generate_url" {}
+variable "ai_generate_model" {}
+variable "ai_generate_timeout_ms" {}
+
 variable "app_bucket_name" {}
 variable "s3_bucket_name" {}
 variable "s3_tag_name" {}
@@ -27,22 +31,14 @@ variable "db_allocated_storage" {}
 variable "db_engine" {}
 variable "db_engine_version" {}
 variable "db_instance_class" {}
-variable "db_name" {
-  sensitive = true
-}
-variable "db_username" {
-  sensitive = true
-}
-variable "db_password" {
-  sensitive = true
-}
+variable "db_name" {}
+variable "db_username" {}
+variable "db_password" {}
 variable "db_port" {}
 variable "n8n_db_instance_identifier" {}
 variable "n8n_db_name" {}
 variable "n8n_db_username" {}
-variable "n8n_db_password" {
-  sensitive = true
-}
+variable "n8n_db_password" {}
 
 variable "app_ecs_sg_name" {}
 variable "rds_sg_name" {}

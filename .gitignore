@@ -23,6 +23,7 @@
 # misc
 .DS_Store
 *.pem
+.env*.local
 
 # debug
 npm-debug.log*
@@ -50,9 +51,5 @@ firestore-debug.log
 **/.terraform/
 *.tfstate
 *.tfstate.*
-*.tfvars
-*.auto.tfvars
-!*.tfvars.example
-!*.auto.tfvars.example
 **/.terraform.lock.hcl
 errored.tfstate

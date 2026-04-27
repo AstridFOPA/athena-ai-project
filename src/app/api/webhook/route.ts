@@ -1,6 +1,9 @@
 import { type NextRequest, NextResponse } from 'next/server';
 import type { WebhookRequest, WebhookResponse } from '@/lib/events';
 import { getWebhookUrl } from '@/lib/webhook-config';
+import { requestAiEvaluation } from '@/lib/ai-evaluation';
+
+export const maxDuration = 35;
  
 function normalizeActorRole(role: unknown): 'teacher' | 'parent' | null {
   if (typeof role !== 'string') {
@@ -16,24 +19,34 @@ function normalizeActorRole(role: unknown): 'teacher' | 'parent' | null {
   return null;
 }
  
-const RUBRIC_EVENTS = new Set([
-  'RUBRIC_LIST',
-  'RUBRIC_GET',
-  'ASSESSMENT_SET_RUBRIC',
-  'ASSESSMENT_SAVE_RUBRIC_OVERRIDE',
-]);
- 
-const ACTOR_USERNAME_EXCLUDED_EVENTS = new Set([
-  'RUBRIC_LIST',
-  'RUBRIC_GET',
-  'ASSESSMENT_SET_RUBRIC',
-  'ASSESSMENT_SAVE_RUBRIC_OVERRIDE',
-  'ASSESSMENT_SUBMIT_FOR_AI_REVIEW',
-]);
- 
 export async function POST(req: NextRequest) {
   try {
     const body: WebhookRequest = await req.json();
+
+    if (body.eventName === 'ASSESSMENT_SUBMIT_FOR_AI_REVIEW') {
+      const aiResult = await requestAiEvaluation((body as any).payload);
+      const correlationId = body.requestId || 'ai-review-' + Date.now();
+
+      if (!aiResult.ok) {
+        return NextResponse.json<WebhookResponse>({
+          success: false,
+          error: {
+            message: aiResult.message,
+            code: aiResult.code,
+          },
+          correlationId,
+        }, { status: aiResult.status });
+      }
+
+      return NextResponse.json<WebhookResponse>({
+        success: true,
+        data: {
+          evaluation: aiResult.evaluation,
+          text: aiResult.evaluation,
+        },
+        correlationId,
+      });
+    }
  
     // Standard live events list prior to diagnostic expansion
     const liveEvents = [
@@ -70,33 +83,22 @@ export async function POST(req: NextRequest) {
     const resolvedUserName = bodyActor.userName || bodyPayload?.user || null;
     const resolvedUserId = bodyActor.userId || null;
     const resolvedUserRole = normalizeActorRole(bodyActor.role);
-    const isRubricEvent = RUBRIC_EVENTS.has(body.eventName as string);
-    const includePayloadUser = !isRubricEvent;
-    const includeActorUserName = !ACTOR_USERNAME_EXCLUDED_EVENTS.has(body.eventName as string);
  
-    const enrichedBody = resolvedUserName && (includePayloadUser || includeActorUserName)
+    const enrichedBody = resolvedUserName
       ? {
           ...(body as any),
-          ...(includeActorUserName
+          actor: {
+            ...bodyActor,
+            ...(resolvedUserRole ? { role: resolvedUserRole } : {}),
+            ...(resolvedUserId ? { userId: resolvedUserId } : {}),
+            userName: resolvedUserName,
+          },
+          payload: bodyPayload && typeof bodyPayload === 'object' && !Array.isArray(bodyPayload)
             ? {
-                actor: {
-                  ...bodyActor,
-                  ...(resolvedUserRole ? { role: resolvedUserRole } : {}),
-                  ...(resolvedUserId ? { userId: resolvedUserId } : {}),
-                  userName: resolvedUserName,
-                },
+                ...bodyPayload,
+                user: resolvedUserName,
               }
-            : {}),
-          ...(includePayloadUser
-            ? {
-                payload: bodyPayload && typeof bodyPayload === 'object' && !Array.isArray(bodyPayload)
-                  ? {
-                      ...bodyPayload,
-                      user: resolvedUserName,
-                    }
-                  : bodyPayload,
-              }
-            : {}),
+            : bodyPayload,
         }
       : body;
  

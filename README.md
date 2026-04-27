@@ -30,7 +30,7 @@ The target architecture of the project is based on the following components:
 
 ## CI/CD Diagram
 
-![ATHENA CI/CD Pipeline](images/ATHENA-PIPELINE.jpeg)
+![ATHENA CI/CD Pipeline](images/Page-2.jpeg)
 
 ## Repository Purpose
 
